@@ -28,7 +28,9 @@ func (d *Dati) daSostituire(posti []posto) (n int) {
 	return n
 }
 
-func postiMenu(inizio string, giorni int) ([]posto, error) {
+// postiMenu elenca i pasti da comporre. La colazione è facoltativa: senza
+// ricette adatte viene lasciata com'è.
+func (d *Dati) postiMenu(inizio string, giorni int) ([]posto, error) {
 	t, err := leggiData(inizio)
 	if err != nil {
 		return nil, err
@@ -36,9 +38,13 @@ func postiMenu(inizio string, giorni int) ([]posto, error) {
 	if giorni < 1 || giorni > 31 {
 		return nil, errors.New("numero di giorni: da 1 a 31")
 	}
+	conColazione := slices.ContainsFunc(d.Ricette, func(r Ricetta) bool { return r.adatta(colazione) })
 	var out []posto
 	for g := range giorni {
 		for _, tipo := range tipiPasto {
+			if tipo == colazione && !conColazione {
+				continue
+			}
 			out = append(out, posto{g, t.AddDate(0, 0, g).Format(formatoData), tipo})
 		}
 	}
@@ -47,7 +53,7 @@ func postiMenu(inizio string, giorni int) ([]posto, error) {
 
 // genera compone il menu. In caso di errore i dati non cambiano.
 func (d *Dati) genera(inizio string, giorni, persone int, rnd *rand.Rand) error {
-	posti, err := postiMenu(inizio, giorni)
+	posti, err := d.postiMenu(inizio, giorni)
 	if err != nil {
 		return err
 	}
@@ -80,7 +86,7 @@ func (d *Dati) genera(inizio string, giorni, persone int, rnd *rand.Rand) error 
 		}
 		g := int(t.Sub(t0) / (24 * time.Hour))
 		dentro := g >= 0 && g < giorni
-		if dentro && !p.Bloccato {
+		if slices.ContainsFunc(liberi, func(s posto) bool { return s.data == p.Data && s.tipo == p.Tipo }) { // verrà sostituito
 			continue
 		}
 		if dentro {
@@ -176,6 +182,25 @@ func preferisci(in []Ricetta, ok func(Ricetta) bool) []Ricetta {
 		return in
 	}
 	return out
+}
+
+// eliminaMenu toglie dal calendario tutti i pasti da da ad a compresi, anche bloccati.
+func (d *Dati) eliminaMenu(da, a string) error {
+	for _, s := range []string{da, a} {
+		if _, err := leggiData(s); err != nil {
+			return err
+		}
+	}
+	n := len(d.Calendario.Pasti)
+	d.Calendario.Pasti = slices.DeleteFunc(d.Calendario.Pasti, func(p Pasto) bool { return p.Data >= da && p.Data <= a })
+	if len(d.Calendario.Pasti) == n {
+		return errors.New("in questo periodo non ci sono pasti da eliminare")
+	}
+	// L'ultimo menu generato non serve più se non ne resta nessun pasto.
+	if u := d.Calendario.Ultimo; u != nil && !slices.ContainsFunc(d.Calendario.Pasti, func(p Pasto) bool { return p.Data >= u.Da && p.Data <= u.A }) {
+		d.Calendario.Ultimo = nil
+	}
+	return nil
 }
 
 func (d *Dati) salvaPreferito(nome, da, a string) error {

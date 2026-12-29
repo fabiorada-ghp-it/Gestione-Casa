@@ -1,0 +1,310 @@
+# Valori energetici indicativi, parte edibile. Colonne: nomi (|), kcal per 100 g, g per pezzo, g per cucchiaio, fonte.
+# Fonte numerica = codice in USDA FoodData Central, SR Legacy (dominio pubblico, CC0). "stima" = valore medio stimato.
+# I pesi per pezzo e per cucchiaio sono sempre stime. 0 kcal = trascurabile, anche senza quantità.
+pasta	371			168927
+pasta integrale	361			172025
+pasta fresca|pasta all'uovo|tagliatelle|lasagne	288			169727
+spaghetti|penne|fusilli|rigatoni|maccheroni|farfalle|pastina|ditalini|linguine|bucatini	371			168927
+gnocchi|gnocchi di patate	150			stima
+ravioli|tortellini	290			stima
+riso	365		15	169756
+riso integrale	367		15	169703
+orzo	352			170284
+farro	340			stima
+couscous|cous cous	376			stima
+bulgur	342			170688
+polenta|farina di mais	362			169697
+avena|fiocchi di avena	379		8	173904
+cereali	355			stima
+cereali precotti	160	250		stima
+corn flakes	375			stima
+muesli|granola	489			171646
+farina	364		8	169761
+farina integrale	340		8	168893
+farina di ceci	380		8	stima
+farina di mandorle	590		7	170568
+fecola|amido di mais|maizena	350		8	stima
+pane	259			174913
+pane integrale	252			172688
+pane tostato	290			174925
+pane tostato integrale	306			172689
+pane di segale	259			172684
+pangrattato|pan grattato	395		7	stima
+pancarrè|pan carrè	266	25		174924
+panino|panini	259	60		174913
+crostini	390			174977
+piadina|piadine	306	110		175037
+grissini|grissino	412	5		174929
+cracker|crackers	418	4		172746
+fette biscottate|fetta biscottata	390	8		174977
+fette biscottate integrali|fetta biscottata integrale	374	8		174979
+gallette di riso|galletta di riso	387	9		stima
+focaccia	290			stima
+pizza	268	350		170317
+pasta per pizza|pasta della pizza|impasto pizza	265	250		stima
+pasta sfoglia	385	230		stima
+pasta frolla|pasta brisée|pasta brise	430	230		stima
+patata|patate	77	150		170026
+patate piccole|patata piccola	77	100		170026
+patate dolci|patata dolce	86	150		168482
+pollo	140			stima
+petto di pollo|petti di pollo	120	200		stima
+coscia di pollo|cosce di pollo	221	150		172385
+tacchino	114			171098
+coniglio	136			172521
+carne bianca	120			stima
+carne rossa	150			stima
+carne	150			stima
+carne macinata|macinato|carne trita|trita	215			171796
+hamburger|hamburger di carne|svizzera	215	100		171796
+hamburger di pollo|hamburger di tacchino	150	100		stima
+hamburger vegetale	180	90		stima
+manzo|bovino	130			173971
+filetto di manzo	139			171765
+bistecca|bistecche	150	150		stima
+vitello	117			175268
+fettine di vitello	107			172643
+maiale	170			168238
+lonza|arista	127			167829
+fegato	135			169451
+arrosto	150			stima
+polpette	200	30		stima
+ragù|ragù alla bolognese	140			stima
+salsiccia|salsicce	290	100		171631
+wurstel|würstel	290	50		172968
+prosciutto|prosciutto cotto	164			173864
+prosciutto crudo	240			stima
+speck	300			stima
+bresaola	153			170604
+pancetta|bacon|guanciale	393			168277
+salame	407			172938
+mortadella	311			174573
+affettato|affettati	200			stima
+affettato magro|affettati magri	165			stima
+pesce	120			stima
+pesce in scatola	155	100		stima
+salmone	208			175167
+salmone in scatola	138			175175
+salmone affumicato	170			stima
+tonno|tonno al naturale|tonno in scatola	116	80		171986
+tonno sott'olio|tonno all'olio	198	80		173708
+tonno fresco	109			175159
+sgombro	205			175119
+sgombro in scatola|sgombro al naturale	156			175121
+merluzzo|nasello|baccalà	82			171955
+bastoncini di pesce	230	25		stima
+sogliola|platessa	70			174196
+branzino|spigola	97			175142
+orata	120			stima
+cernia	92			171962
+persico|pesce persico	91			173678
+trota	141			173717
+pesce spada	144			173703
+halibut	91			174200
+sardine	208			175139
+acciughe|alici|acciuga	210	4		174183
+gamberi|gamberetti|gamberoni	85			175179
+calamari|totani	90			stima
+seppie|seppia	79			174215
+polpo|polipo	82			174218
+cozze	86			174216
+vongole	86			174214
+paella|paella di pesce	150	350		stima
+uovo|uova	143	55		171287
+albume|albumi|bianco d'uovo	52	33		172183
+tuorlo|tuorli	322	18		172184
+frittata	170	120		stima
+latte|latte intero	61		15	stima
+latte parzialmente scremato	51		15	170870
+latte scremato	35		15	173432
+latte di soia	45		15	stima
+latte di mandorla|latte di mandorle	15		15	174832
+latte di avena	45		15	stima
+yogurt|yogurt intero	61	125	15	171284
+yogurt magro	56	125	15	170887
+yogurt greco	97	150	15	171304
+yogurt greco magro|yogurt greco 0%	59	150	15	170894
+yogurt alla frutta	95	125	15	stima
+mozzarella|mozzarelle	255	125		stima
+burrata	280	150		stima
+parmigiano|parmigiano reggiano|grana|grana padano	392		5	170848
+pecorino	387		5	171249
+ricotta	150		15	170851
+fiocchi di latte	98		15	172179
+stracchino|crescenza	290			stima
+formaggio	350			stima
+formaggio spalmabile|philadelphia	350		15	173418
+feta	265			173420
+gorgonzola	353			172175
+provolone|provola|scamorza	351			170850
+fontina	389			170843
+emmental|emmenthal|groviera	393			171251
+brie	334			172177
+caprino|formaggio di capra	264			173435
+gouda|edamer	356			171241
+mascarpone	420		15	stima
+panna|panna da cucina	200		15	stima
+panna fresca|panna da montare	340		15	170859
+besciamella	150		15	stima
+burro	717		14	173430
+olio|olio di oliva|olio extravergine di oliva|olio evo	884		13.5	171413
+olio di semi|olio di girasole|olio di mais	884		13.5	171017
+strutto|margarina	750		14	stima
+legumi	130			stima
+legumi secchi	345			stima
+fagioli	127			173740
+fagioli in scatola	124			174285
+fagioli secchi	333			175193
+fagioli borlotti|borlotti	136			173736
+fagioli borlotti secchi|borlotti secchi	335			175189
+ceci	164			173757
+ceci in scatola	139			173800
+ceci secchi	378			173756
+lenticchie	116			172421
+lenticchie secche	352			172420
+piselli	81			170419
+piselli surgelati	77			170016
+piselli in scatola	69			170104
+piselli secchi	364			172428
+fave	72			170377
+fave secche	341			175205
+soia	172			174271
+edamame	109			168410
+lupini	119			stima
+hummus	237		15	174289
+tofu	144			172475
+seitan	140			stima
+verdura|verdure|ortaggi	25	200		stima
+insalata	15	80		169249
+insalata mista	18	100		stima
+lattuga|iceberg	17			169247
+rucola	25			169387
+radicchio	23			168564
+indivia	17			168412
+cicoria|catalogna	23			169992
+spinaci	23			168462
+bietole|bieta|coste|erbette	19			169991
+cime di rapa	22			170381
+broccoli|broccolo	34			170379
+cavolfiore	25			169986
+cavolo|verza|cavolo cappuccio	27			170388
+cavolo nero	35			168421
+cavoletti|cavolini di bruxelles	43			170383
+finocchio|finocchi	31	200		169385
+carciofo|carciofi	47	80		169205
+asparagi	20			168389
+sedano	14	40		169988
+carota|carote	41	70		170393
+cipolla|cipolle	40	100		170000
+cipollotto|cipollotti	32	25		stima
+scalogno	72	25		stima
+porro|porri	61	150		169246
+aglio|spicchio d'aglio|spicchi d'aglio	149	4		169230
+pomodoro|pomodori	18	120		170457
+pomodorino|pomodorini|ciliegini	18	15		170457
+pomodori secchi	258			stima
+pelati|pomodori pelati	20			stima
+passata|passata di pomodoro|salsa di pomodoro	38		15	170460
+polpa di pomodoro	32		15	170501
+sugo|sugo di pomodoro	50		15	171192
+concentrato di pomodoro|doppio concentrato	82		16	170459
+zucchina|zucchine|zucchini	17	200		169291
+zucca	26			168448
+melanzana|melanzane	25	300		169228
+peperone|peperoni	26	180		170108
+peperoncino	0			stima
+cetriolo|cetrioli	10	200		169225
+fagiolini	31			stima
+funghi|champignon	22			stima
+funghi secchi	290			stima
+rapa rossa|barbabietola|barbabietole	43			169145
+ravanelli	16	10		169276
+mais	86			169998
+olive	116	4		169094
+olive verdi	145	4		169096
+capperi	23		9	172238
+cetriolini	12			168558
+minestrone|passato di verdure|zuppa di verdure	40	300		stima
+vellutata	45	300		stima
+passato di legumi|zuppa di legumi	65	300		stima
+frutta|frutto|frutti	55	150		stima
+macedonia|macedonia di frutta	55	150		stima
+mousse di frutta|mousse di mela	42	100		167772
+mela|mele	52	180		171688
+pera|pere	57	170		169118
+banana|banane	89	120		173944
+arancia|arance	47	150		169097
+mandarino|mandarini|clementine	53	70		169105
+limone|limoni	29	80		167746
+succo di limone	22	30	15	167747
+pompelmo	33	250		174676
+kiwi	61	75		168153
+fragole|fragola	32	12		167762
+pesca|pesche|pesca noce	39	150		169928
+albicocca|albicocche	48	40		171697
+prugna|prugne|susine	46	65		169949
+prugne secche	240	8		stima
+ciliegie	63	8		171719
+uva	69			174683
+uvetta|uva passa|uva secca	299		9	stima
+anguria|cocomero	30			167765
+melone	34			169092
+ananas	50			169124
+mango	60	200		169910
+avocado	160	150		171705
+fico|fichi	74	50		173021
+melograno	83			169134
+cachi|caco	70	170		169941
+lamponi	52			167755
+mirtilli	57			171711
+frutti di bosco	50			stima
+datteri|dattero	280	8		stima
+mandorla|mandorle	579	1.2		170567
+noce|noci	654	5		170187
+nocciola|nocciole	628	1.4		170581
+anacardi|anacardo	553	1.6		170162
+pistacchi|pistacchio	560			170184
+pinoli	673		9	170591
+arachidi	567			stima
+burro di arachidi	588		16	stima
+semi di chia	486		12	170554
+semi di lino	534		10	169414
+semi di girasole	584		9	stima
+semi di zucca	559		9	170556
+semi di sesamo	573		9	stima
+tahina|tahin	595		15	170189
+zucchero|zucchero semolato	387	5	12.5	169655
+zucchero di canna	380	5	12.5	168833
+zucchero a velo	389		8	169656
+miele	304		21	169640
+marmellata|confettura	278		20	169641
+marmellata senza zuccheri aggiunti|confettura senza zuccheri aggiunti|marmellata senza zucchero	160		20	stima
+crema di nocciole|nutella	540		18	stima
+cioccolato|cioccolata|cioccolato al latte	535	10		stima
+cioccolato fondente	579	10		170272
+cacao|cacao amaro	228		5.5	169593
+biscotto|biscotti	450	8		stima
+biscotti secchi|biscotto secco	420	6		stima
+cornetto|brioche|croissant	406	50		174987
+barretta|barrette|barretta ai cereali	400	30		stima
+lievito|lievito di birra	105	25		175042
+lievito secco|lievito di birra secco	325	7		175043
+lievito per dolci|lievito in polvere	53	16	4.5	172803
+gelato	200			stima
+maionese	680		14	171009
+ketchup	101		17	stima
+senape	60		15	172234
+pesto	418		15	171579
+salsa di soia	53		16	stima
+aceto|aceto balsamico|aceto di mele	20		15	stima
+dado|dado vegetale	170	10		stima
+brodo|brodo vegetale	5		15	stima
+vino|vino bianco	82		15	174837
+vino rosso	85		15	173190
+birra	43	330		stima
+caffè|caffè decaffeinato	9	30		174125
+tè|the|tisana|camomilla	1	200		stima
+succo di frutta	50	200		stima
+acqua|ghiaccio	0			stima
+sale|sale grosso|sale fino|bicarbonato	0			stima
+pepe|spezie|erbe|erbe aromatiche|origano|basilico|prezzemolo|rosmarino|salvia|timo|alloro|menta|maggiorana|erba cipollina|noce moscata|paprika|curry|curcuma|cannella|zenzero|cumino|zafferano|vanillina|vaniglia|chiodi di garofano|aneto	0			stima

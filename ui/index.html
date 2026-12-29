@@ -46,6 +46,8 @@ input[type=checkbox]{accent-color:var(--btn)}
 .day.out{opacity:.5}
 .day.today{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .day b{font-size:12.5px}
+.day .k{margin-top:auto;text-align:right;font-size:12px;color:var(--mu)}
+.week .day .k{font-size:13px;font-weight:600;color:var(--tx);border-top:1px solid var(--ln);padding-top:5px}
 .meal{display:block;width:100%;text-align:left;border:1px solid var(--ln);border-left:5px solid var(--c,#8a948f);border-radius:5px;padding:3px 6px;font-size:12.5px;background:color-mix(in srgb,var(--c,#8a948f) 16%,var(--pan));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .week .meal{white-space:normal;overflow-wrap:anywhere;padding:8px;flex:1;font-size:14px}
 .meal small{display:block;color:var(--mu);font-size:11.5px}
@@ -74,7 +76,10 @@ dialog::backdrop{background:#0007}
 dialog form{display:grid;gap:12px}
 dialog p{margin:0}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.ing{display:grid;grid-template-columns:minmax(0,1fr) 100px 110px auto;gap:6px;margin-bottom:6px}
+.ing{display:grid;grid-template-columns:minmax(0,1fr) 80px 100px 86px 84px auto;gap:6px;margin-bottom:6px;align-items:center}
+.ing.t{font-size:12px;color:var(--mu);margin-bottom:3px}
+.ing .e{text-align:right;font-size:13px}
+dialog.lg{width:min(820px,94vw)}
 input[type=color]{width:52px;height:34px;padding:2px;cursor:pointer}
 </style>
 <script>
@@ -122,21 +127,26 @@ const lun=s=>add(s,-((D(s).getUTCDay()+6)%7));
 const fmt=(s,o)=>D(s).toLocaleDateString("it-IT",{timeZone:"UTC",...o});
 const breve=s=>fmt(s,{day:"numeric",month:"short",year:"numeric"});
 const periodo=(a,b)=>`${breve(a)} – ${breve(b)}`;
-const TIPI=[["pranzo","Pranzo"],["cena","Cena"]];
+const TIPI=[["colazione","Colazione"],["pranzo","Pranzo"],["cena","Cena"]],TIPO=Object.fromEntries(TIPI);
 
 const ric=id=>S.ricette.find(r=>r.id===id);
 const cat=id=>S.categorie.find(c=>c.id===id);
 const col=r=>{const c=r&&cat(r.categoriaId);return c?`style="--c:${esc(c.colore)}"`:""};
 const pasto=(d,t)=>S.calendario.pasti.find(p=>p.data===d&&p.tipo===t);
 const nome=p=>ric(p.ricettaId)?.nome??`${p.nome||"Ricetta"} (eliminata)`;
+// Arrotondate: sono valori indicativi. "+" = manca qualche ingrediente.
+const kcal=e=>!e||e.parziale&&!e.totale?"—":Math.round(e.totale)+(e.parziale?"+":"");
+// Totale a persona (una porzione a pasto) dei pasti indicati.
+const somma=l=>l.reduce((t,p)=>{const e=S.energia[p.ricettaId];return{totale:t.totale+(e?.totale??0),parziale:t.parziale||!e||e.parziale}},{totale:0,parziale:false});
+const num=s=>{s=s.trim().replace(",",".");return s?Number(s):null};
 const legenda=()=>`<div class="leg" aria-label="Legenda">${S.categorie.map(c=>`<span><i class="dot" style="--c:${esc(c.colore)}"></i>${esc(c.nome)}</span>`).join("")}</div>`;
 const opt=(v,t,s)=>`<option value="${esc(v)}"${v===s?" selected":""}>${esc(t)}</option>`;
 
 // Finestra di dialogo: restituisce i dati del modulo, oppure null se annullata.
-function dialogo(html,{small,setup,ok="Salva",leggi}={}){return new Promise(res=>{
-  const d=$("#dlg");d.className=small?"sm":"";
+function dialogo(html,{small,large,setup,ok="Salva",leggi}={}){return new Promise(res=>{
+  const d=$("#dlg");d.className=small?"sm":large?"lg":"";
   d.innerHTML=`<form>${html}<div class="row"><span class="ex row"></span><span class="sp"></span><button type="button" class="no">Annulla</button><button class="pri">${esc(ok)}</button></div></form>`;
-  let val=null;const fine=v=>{val=v;d.close()};
+  d.oninput=null;let val=null;const fine=v=>{val=v;d.close()};
   d.onclose=()=>res(val);
   $(".no",d).onclick=()=>fine(null);
   $("form",d).onsubmit=run(async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));fine(leggi?await leggi(v,d):v)});
@@ -154,19 +164,24 @@ cal(){
   const da=w?lun(giorno):lun(mese+"-01");
   const n=w?7:Math.ceil((D(add(mese+"-01",31)).setUTCDate(1)-D(da))/864e5/7)*7;
   const fine=add(da,n-1),tit=w?periodo(da,fine):fmt(giorno,{month:"long",year:"numeric"});
-  const cella=i=>{const d=add(da,i);return`<div class="day${d===S.oggi?" today":""}${!w&&d.slice(0,7)!==mese?" out":""}"><b>${esc(fmt(d,w?{day:"numeric",month:"short"}:{day:"numeric"}))}</b>${TIPI.map(([t,T])=>{const p=pasto(d,t);
+  const tra=(a,b)=>S.calendario.pasti.filter(p=>p.data>=a&&p.data<=b);
+  const cella=i=>{const d=add(da,i),pg=tra(d,d);return`<div class="day${d===S.oggi?" today":""}${!w&&d.slice(0,7)!==mese?" out":""}"><b>${esc(fmt(d,w?{day:"numeric",month:"short"}:{day:"numeric"}))}</b>${TIPI.map(([t,T])=>{const p=pasto(d,t);
     return p?`<button class="meal" data-d="${d}" data-t="${t}" ${col(ric(p.ricettaId))} title="${T}: ${esc(nome(p))}"><small>${T} · ${p.persone} pers.${p.bloccato?" · bloccato":""}</small>${p.bloccato&&!w?"🔒 ":""}${esc(nome(p))}</button>`
-    :`<button class="meal vuoto" data-d="${d}" data-t="${t}" aria-label="Aggiungi ${t} ${esc(breve(d))}">+ ${T}</button>`}).join("")}</div>`};
+    :`<button class="meal vuoto" data-d="${d}" data-t="${t}" aria-label="Aggiungi ${t} ${esc(breve(d))}">+ ${T}</button>`}).join("")}${pg.length?`<div class="k" title="A persona, una porzione per pasto">${kcal(somma(pg))} kcal</div>`:""}</div>`};
+  const ps=w?tra(da,fine):[],ks=somma(ps),gg=new Set(ps.map(p=>p.data)).size;
   $("#main").innerHTML=`<div class="row top"><button id="prec" aria-label="Precedente">‹</button><button id="oggi">Oggi</button><button id="succ" aria-label="Successivo">›</button>
     <h2>${esc(tit)}</h2><span class="sp"></span><button id="vw" class="${w?"on":""}">Settimana</button><button id="vm" class="${w?"":"on"}">Mese</button></div>
-    <div class="row top"><button class="pri" id="gen">Genera menu</button><button id="spesa">Lista della spesa</button><button id="pref">Salva tra i preferiti</button></div>
-    <div class="cal ${w?"week":"month"}">${["Lun","Mar","Mer","Gio","Ven","Sab","Dom"].map(x=>`<div class="h">${x}</div>`).join("")}${Array.from({length:n},(_,i)=>cella(i)).join("")}</div>${legenda()}`;
+    <div class="row top"><button class="pri" id="gen">Genera menu</button><button id="spesa">Lista della spesa</button><button id="pref">Salva tra i preferiti</button>${w?`<span class="sp"></span><button class="del" id="canc">Cancella settimana</button>`:""}</div>
+    <div class="cal ${w?"week":"month"}">${["Lun","Mar","Mer","Gio","Ven","Sab","Dom"].map(x=>`<div class="h">${x}</div>`).join("")}${Array.from({length:n},(_,i)=>cella(i)).join("")}</div>${ps.length?`<div class="box row" style="margin:12px 0 0"><b>Totale settimana: ${kcal(ks)} kcal a persona</b>${ks.totale?`<span>· media ${kcal({...ks,totale:ks.totale/gg})} al giorno${gg<7?` su ${gg} ${gg===1?"giorno":"giorni"} con pasti`:""}</span>`:""}<span class="mu">Valori indicativi, spuntini esclusi.${ks.parziale?" “+” = manca qualche ingrediente.":""}</span></div>`:""}${legenda()}`;
   const muovi=k=>()=>{if(w)giorno=add(giorno,7*k);else{const d=D(mese+"-01");d.setUTCMonth(d.getUTCMonth()+k);giorno=iso(d)}draw()};
   $("#prec").onclick=muovi(-1);$("#succ").onclick=muovi(1);$("#oggi").onclick=()=>{giorno=S.oggi;draw()};
   $("#vw").onclick=()=>{vista="week";draw()};$("#vm").onclick=()=>{vista="month";draw()};
   $("#gen").onclick=run(genera);
   $("#spesa").onclick=()=>{const u=S.calendario.ultimo;sp=u&&u.da<=fine&&u.a>=da?{...u}:w?{da,a:fine}:{da:mese+"-01",a:add(iso(new Date(D(add(mese+"-01",31)).setUTCDate(1))),-1)};page="spe";draw()};
   $("#pref").onclick=run(()=>salvaPref(lun(giorno)));
+  if(w)$("#canc").onclick=run(async()=>{const l=S.calendario.pasti.filter(p=>p.data>=da&&p.data<=fine),b=l.filter(p=>p.bloccato).length;
+    if(!l.length)throw new Error("In questa settimana non ci sono pasti da cancellare");
+    if(await chiedi(`Cancellare il menu della settimana ${periodo(da,fine)}? Pasti da togliere: ${l.length}${b?`, di cui bloccati: ${b}`:""}. Spariscono anche dallo storico; ricette e menu preferiti restano.`,"Cancella settimana")){sp=null;await cmd("menu.elimina",{da,a:fine},"Menu della settimana cancellato")}});
   $$(".meal").forEach(b=>b.onclick=run(()=>editPasto(b.dataset.d,b.dataset.t)))},
 
 ric(){
@@ -176,7 +191,7 @@ ric(){
     <div class="box" id="el"></div>`;
   const lista=()=>{const q=cerca.toLowerCase().trim();
     const l=S.ricette.filter(r=>(!filtro||r.categoriaId===filtro)&&(!q||[r.nome,...r.ingredienti.map(i=>i.nome)].some(x=>x.toLowerCase().includes(q))));
-    $("#el").innerHTML=l.length?`<table><thead><tr><th>Ricetta</th><th>Categoria</th><th>Adatta a</th><th>Ingredienti</th><th>Fatta</th><th>Ultima volta</th></tr></thead><tbody>${l.map(r=>`<tr class="cl" tabindex="0" data-id="${esc(r.id)}"><td><span class="row"><i class="dot" ${col(r)}></i>${esc(r.nome)}</span></td><td>${esc(cat(r.categoriaId)?.nome??"—")}</td><td>${r.adattaA==="entrambi"?"pranzo e cena":r.adattaA}</td><td>${r.ingredienti.length}</td><td>${uso[r.id]?.n??0}</td><td>${uso[r.id]?breve(uso[r.id].d):"mai"}</td></tr>`).join("")}</tbody></table>`
+    $("#el").innerHTML=l.length?`<table><thead><tr><th>Ricetta</th><th>Categoria</th><th>Adatta a</th><th>Ingredienti</th><th>kcal a porzione</th><th>Fatta</th><th>Ultima volta</th></tr></thead><tbody>${l.map(r=>`<tr class="cl" tabindex="0" data-id="${esc(r.id)}"><td><span class="row"><i class="dot" ${col(r)}></i>${esc(r.nome)}</span></td><td>${esc(cat(r.categoriaId)?.nome??"—")}</td><td>${r.adattaA==="entrambi"?"pranzo e cena":r.adattaA}</td><td>${r.ingredienti.length}</td><td>${esc(kcal(S.energia[r.id]))}</td><td>${uso[r.id]?.n??0}</td><td>${uso[r.id]?breve(uso[r.id].d):"mai"}</td></tr>`).join("")}</tbody></table>`
       :`<div class="empty">${S.ricette.length?"Nessuna ricetta trovata.":"Non ci sono ancora ricette. Aggiungi la prima con “Nuova ricetta”."}</div>`;
     $$("tr.cl").forEach(t=>{t.onclick=run(()=>editRicetta(ric(t.dataset.id)));t.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();t.click()}}})};
   $("#q").oninput=e=>{cerca=e.target.value;lista()};$("#f").onchange=e=>{filtro=e.target.value;lista()};
@@ -204,7 +219,7 @@ spe(){
 
 pre(){
   $("#main").innerHTML=`<div class="row top"><h2>Menu preferiti</h2></div>`+(S.preferiti.length?S.preferiti.map(p=>`<div class="box"><div class="row"><h3 style="margin:0">${esc(p.nome)}</h3><span class="mu">${p.pasti.length} pasti</span><span class="sp"></span><button class="pri" data-u="${esc(p.id)}">Usa questo menu</button><button class="del" data-x="${esc(p.id)}">Elimina</button></div>
-    <div class="st">${[...new Set(p.pasti.map(x=>x.giorno))].map(g=>`<div><b class="mu">Giorno ${g+1}</b>${p.pasti.filter(x=>x.giorno===g).map(x=>`<div class="meal" ${col(ric(x.ricettaId))}><small>${x.tipo==="pranzo"?"Pranzo":"Cena"}</small>${esc(nome(x))}</div>`).join("")}</div>`).join("")}</div></div>`).join("")+legenda()
+    <div class="st">${[...new Set(p.pasti.map(x=>x.giorno))].map(g=>`<div><b class="mu">Giorno ${g+1}</b>${p.pasti.filter(x=>x.giorno===g).map(x=>`<div class="meal" ${col(ric(x.ricettaId))}><small>${TIPO[x.tipo]}</small>${esc(nome(x))}</div>`).join("")}</div>`).join("")}</div></div>`).join("")+legenda()
     :`<div class="box empty">Nessun menu salvato. Apri una settimana nel calendario o nello storico e premi “Salva tra i preferiti”.</div>`);
   $$("[data-u]").forEach(b=>b.onclick=run(async()=>{const v=await dialogo(`<h3>Usa questo menu</h3><label>A partire dal giorno<input type="date" name="inizio" required value="${add(lun(S.oggi),7)}"></label><p class="mu">I pasti bloccati non vengono modificati.</p>`,{small:true,ok:"Applica"});
     if(v)await conConferma("preferito.applica",{id:b.dataset.u,inizio:v.inizio},"Menu applicato")}));
@@ -214,7 +229,7 @@ sto(){
   const w={};for(const p of S.calendario.pasti){const l=lun(p.data);if(l<=S.oggi)(w[l]??=[]).push(p)}
   const k=Object.keys(w).sort().reverse();
   $("#main").innerHTML=`<div class="row top"><h2>Storico</h2><span class="mu">menu fino alla settimana corrente</span></div>`+(k.length?k.map(l=>`<div class="box"><div class="row"><h3 style="margin:0">${esc(periodo(l,add(l,6)))}</h3><span class="sp"></span><button data-o="${l}">Apri nel calendario</button><button data-s="${l}">Salva tra i preferiti</button></div>
-    <div class="st">${Array.from({length:7},(_,i)=>add(l,i)).map(d=>`<div><b class="mu">${esc(fmt(d,{weekday:"short",day:"numeric"}))}</b>${w[l].filter(p=>p.data===d).map(p=>`<div class="meal" ${col(ric(p.ricettaId))}><small>${p.tipo==="pranzo"?"Pranzo":"Cena"}</small>${esc(nome(p))}</div>`).join("")}</div>`).join("")}</div></div>`).join("")+legenda()
+    <div class="st">${Array.from({length:7},(_,i)=>add(l,i)).map(d=>`<div><b class="mu">${esc(fmt(d,{weekday:"short",day:"numeric"}))}</b>${w[l].filter(p=>p.data===d).map(p=>`<div class="meal" ${col(ric(p.ricettaId))}><small>${TIPO[p.tipo]}</small>${esc(nome(p))}</div>`).join("")}</div>`).join("")}</div></div>`).join("")+legenda()
     :`<div class="box empty">Lo storico è vuoto: qui compariranno i menu delle settimane passate.</div>`);
   $$("[data-o]").forEach(b=>b.onclick=()=>{giorno=b.dataset.o;vista="week";page="cal";draw()});
   $$("[data-s]").forEach(b=>b.onclick=run(()=>salvaPref(b.dataset.s)))},
@@ -242,17 +257,17 @@ par(){
 
 async function genera(){
   if(!S.ricette.length)throw new Error("Aggiungi prima qualche ricetta");
-  const v=await dialogo(`<h3>Genera menu</h3><label>A partire dal giorno<input type="date" name="inizio" required value="${lun(giorno)>S.oggi?lun(giorno):S.oggi}"></label><label>Numero di giorni<input type="number" name="giorni" min="1" max="31" required value="7"></label><label>Persone<input type="number" name="persone" min="1" max="50" required value="${S.config.persone}"></label><p class="mu">Una ricetta a pranzo e una a cena. I pasti bloccati non cambiano.</p>`,{small:true,ok:"Genera"});
+  const v=await dialogo(`<h3>Genera menu</h3><label>A partire dal giorno<input type="date" name="inizio" required value="${lun(giorno)>S.oggi?lun(giorno):S.oggi}"></label><label>Numero di giorni<input type="number" name="giorni" min="1" max="31" required value="7"></label><label>Persone<input type="number" name="persone" min="1" max="50" required value="${S.config.persone}"></label><p class="mu">${S.ricette.some(r=>r.adattaA==="colazione")?"Una ricetta a colazione, una a pranzo e una a cena.":"Una ricetta a pranzo e una a cena. Per avere anche la colazione aggiungi almeno una ricetta adatta a colazione."} I pasti bloccati non cambiano.</p>`,{small:true,ok:"Genera"});
   if(v)await conConferma("menu.genera",{inizio:v.inizio,giorni:+v.giorni,persone:+v.persone},"Menu generato")}
 
 async function salvaPref(l){
   await dialogo(`<h3>Salva tra i preferiti</h3><p class="mu">Settimana ${esc(periodo(l,add(l,6)))}</p><label>Nome<input name="nome" required maxlength="80" placeholder="Es. Settimana leggera"></label>`,{small:true,leggi:v=>cmd("preferito.salva",{nome:v.nome,da:l,a:add(l,6)},"Menu salvato tra i preferiti")})}
 
 async function editPasto(d,t){
-  const p=pasto(d,t),ok=S.ricette.filter(r=>r.adattaA==="entrambi"||r.adattaA===t),no=S.ricette.filter(r=>!ok.includes(r));
+  const p=pasto(d,t),ok=S.ricette.filter(r=>r.adattaA===t||r.adattaA==="entrambi"&&t!=="colazione"),no=S.ricette.filter(r=>!ok.includes(r));
   if(!S.ricette.length)throw new Error("Aggiungi prima qualche ricetta");
   const o=l=>l.map(r=>opt(r.id,r.nome,p?.ricettaId)).join("");
-  await dialogo(`<h3>${t==="pranzo"?"Pranzo":"Cena"} · ${esc(fmt(d,{weekday:"long",day:"numeric",month:"long"}))}</h3>
+  await dialogo(`<h3>${TIPO[t]} · ${esc(fmt(d,{weekday:"long",day:"numeric",month:"long"}))}</h3>
     <label>Ricetta<select name="ricettaId" required><option value="">Scegli…</option>${o(ok)}${no.length?`<optgroup label="Altre ricette">${o(no)}</optgroup>`:""}</select></label>
     <label>Persone<input type="number" name="persone" min="1" max="50" required value="${p?.persone??S.config.persone}"></label>
     <label class="ck"><input type="checkbox" name="bloccato"${p?.bloccato?" checked":""}>Blocca: non cambiarlo quando genero il menu</label>`,
@@ -262,25 +277,45 @@ async function editPasto(d,t){
 
 async function editRicetta(r){
   const U=["","g","kg","ml","l","pz","cucchiai","q.b."],nomi=[...new Set(S.ricette.flatMap(x=>x.ingredienti.map(i=>i.nome)))].sort((a,b)=>a.localeCompare(b,"it"));
-  let elimina=false;
+  let elimina=false,giro=0;
+  // Legge le righe; kcal scritte a mano: k.dataset.m="1".
+  const righe=d=>$$("#ings .ing",d).map(e=>({nome:$(".n",e).value,quantita:num($(".q",e).value)??0,unita:$(".u",e).value,modificato:$(".k",e).dataset.m==="1",valore:num($(".k",e).value)}));
+  const calcola=async d=>{const n=++giro,l=righe(d),righeDom=$$("#ings .ing",d);
+    for(const x of l){if(!Number.isFinite(x.quantita)||x.quantita<0)x.quantita=0;if(x.valore!==null&&!(x.valore>=0))x.valore=null}
+    const r=await send("kcal",l);if(n!==giro||!d.open)return;
+    r.righe.forEach((x,i)=>{const e=righeDom[i],k=$(".k",e),f=v=>String(Math.round(v*10)/10).replace(".",",");
+      if(k.dataset.m!=="1")k.value=x.mio===null?"":f(x.mio);
+      k.disabled=!x.per;k.placeholder=x.automatico===null?(x.per?"?":""):f(x.automatico);
+      k.title=x.per?`kcal per ${x.per}${x.come?` · tabella: ${x.come}`:" · non è nella tabella: scrivi tu il valore"}`:"";
+      $(".e",e).innerHTML=x.kcal===null?(l[i].nome.trim()?"—":""):`${Math.round(x.kcal)} kcal`;
+      $(".p",e).textContent=x.per?`per ${x.per}`:""});
+    const p=Math.max(+$("[name=porzioni]",d).value||1,1),c=l.some(x=>x.nome.trim());
+    $("#ktot",d).textContent=!c||r.parziale&&!r.totale?"":`${r.parziale?"Parziale: ":""}${Math.round(r.totale)} kcal · ${Math.round(r.totale/p)} a porzione`;
+    $("#ktot",d).title=r.parziale?"Mancano gli ingredienti con — : senza quantità o senza kcal note":""};
   await dialogo(`<h3>${r?"Modifica":"Nuova"} ricetta</h3><label>Nome<input name="nome" required maxlength="120" value="${esc(r?.nome)}"></label>
     <div class="g3"><label>Categoria<select name="categoriaId">${opt("","Nessuna",r?.categoriaId??"")}${S.categorie.map(c=>opt(c.id,c.nome,r?.categoriaId)).join("")}</select></label>
-    <label>Adatta a<select name="adattaA">${[["entrambi","Pranzo e cena"],["pranzo","Pranzo"],["cena","Cena"]].map(([v,t])=>opt(v,t,r?.adattaA??"entrambi")).join("")}</select></label>
+    <label>Adatta a<select name="adattaA">${[["entrambi","Pranzo e cena"],...TIPI].map(([v,t])=>opt(v,t,r?.adattaA??"entrambi")).join("")}</select></label>
     <label>Porzioni<input type="number" name="porzioni" min="1" max="50" required value="${r?.porzioni??S.config.porzioni}"></label></div>
-    <div><h3>Ingredienti <span class="mu" style="font-weight:400">(quantità facoltativa)</span></h3><div id="ings"></div><button type="button" id="ai">Aggiungi ingrediente</button></div>
-    <datalist id="dl">${nomi.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><label>Note<textarea name="note" rows="3" maxlength="5000">${esc(r?.note)}</textarea></label>`,{
+    <div><h3>Ingredienti <span class="mu" style="font-weight:400">(quantità facoltativa)</span></h3><div class="ing t"><span>Ingrediente</span><span>Quantità</span><span>Unità</span><span>kcal per…</span><span class="e">Totale</span><span style="width:38px"></span></div><div id="ings"></div><div class="row"><button type="button" id="ai">Aggiungi ingrediente</button><span class="sp"></span><b id="ktot" aria-live="polite"></b></div><p class="mu" style="font-size:12.5px;margin-top:8px">Valori indicativi: in grigio quelli della tabella interna. Se scrivi il tuo, ad esempio dall’etichetta, vale per tutte le ricette con lo stesso ingrediente.</p></div>
+    <datalist id="dl">${nomi.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><label>Note<textarea name="note" rows="3" maxlength="5000">${esc(r?.note)}</textarea></label>`,{large:true,
     setup(d,fine){
+      const ric2=run(()=>calcola(d));let att;
+      d.oninput=()=>{clearTimeout(att);att=setTimeout(ric2,150)};
       const riga=(i={},f)=>{const e=document.createElement("div");e.className="ing";
-        e.innerHTML=`<input class="n" list="dl" placeholder="Ingrediente" aria-label="Ingrediente" maxlength="80" value="${esc(i.nome)}"><input class="q" inputmode="decimal" placeholder="Quantità" aria-label="Quantità" value="${i.quantita?esc(String(i.quantita).replace(".",",")):""}"><select class="u" aria-label="Unità">${U.map(u=>opt(u,u||"unità",i.unita??"")).join("")}</select><button type="button" class="del" aria-label="Togli ingrediente">✕</button>`;
-        $("button",e).onclick=()=>e.remove();$("#ings",d).append(e);if(f)$(".n",e).focus()};
+        e.innerHTML=`<input class="n" list="dl" placeholder="Ingrediente" aria-label="Ingrediente" maxlength="80" value="${esc(i.nome)}"><input class="q" inputmode="decimal" placeholder="Quantità" aria-label="Quantità" value="${i.quantita?esc(String(i.quantita).replace(".",",")):""}"><select class="u" aria-label="Unità">${U.map(u=>opt(u,u||"unità",i.unita??"")).join("")}</select><span><input class="k" inputmode="decimal" aria-label="kcal" style="width:100%"><small class="p mu" style="font-size:11px"></small></span><span class="e"></span><button type="button" class="del" aria-label="Togli ingrediente">✕</button>`;
+        $(".k",e).oninput=()=>$(".k",e).dataset.m="1";
+        $(".u",e).onchange=()=>{const k=$(".k",e);k.dataset.m="";k.value=""};
+        $("button",e).onclick=()=>{e.remove();ric2()};$("#ings",d).append(e);if(f)$(".n",e).focus()};
       (r?.ingredienti.length?r.ingredienti:[{},{},{}]).forEach(i=>riga(i));
       $("#ai",d).onclick=()=>riga({},true);
+      setTimeout(ric2);
       // Invio in una riga aggiunge un ingrediente invece di salvare.
       $("#ings",d).onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();riga({},true)}};
       if(r){const b=document.createElement("button");b.type="button";b.className="del";b.textContent="Elimina ricetta";b.onclick=()=>{elimina=true;fine(null)};$(".ex",d).append(b)}},
-    leggi:(v,d)=>{const ingredienti=$$(".ing",d).map(e=>{const s=$(".q",e).value.trim().replace(",","."),q=s?Number(s):0;
-        if(!Number.isFinite(q)||q<0)throw new Error(`Quantità non valida: ${$(".q",e).value}`);return{nome:$(".n",e).value,quantita:q,unita:$(".u",e).value}});
-      return cmd("ricetta.salva",{...v,id:r?.id??"",porzioni:+v.porzioni,ingredienti},"Ricetta salvata")}});
+    leggi:(v,d)=>{const ingredienti=$$("#ings .ing",d).map(e=>{const s=$(".q",e).value.trim().replace(",","."),q=s?Number(s):0;
+        if(!Number.isFinite(q)||q<0)throw new Error(`Quantità non valida: ${$(".q",e).value}`);return{nome:$(".n",e).value,quantita:q,unita:$(".u",e).value}}),kc=righe(d).filter(x=>x.nome.trim()&&x.modificato);
+      for(const x of kc)if(x.valore!==null&&!(x.valore>=0&&x.valore<=5000))throw new Error(`kcal non valide per ${x.nome}`);
+      return cmd("ricetta.salva",{...v,id:r?.id??"",porzioni:+v.porzioni,ingredienti,kcal:kc},"Ricetta salvata")}});
   if(elimina){const n=S.calendario.pasti.filter(p=>p.ricettaId===r.id&&p.data>=S.oggi).length;
     if(await chiedi(`Eliminare la ricetta “${r.nome}”?${n?` ${n} pasti in programma verranno svuotati.`:""} Verrà tolta anche dai menu preferiti; lo storico resta.`,"Elimina"))await cmd("ricetta.elimina",{id:r.id},"Ricetta eliminata")}}
 

@@ -104,10 +104,11 @@ func (a *App) salvaConfig(c Config) error {
 
 type Stato struct {
 	*Dati
-	Config   Config `json:"config"`
-	Cartella string `json:"cartella"`
-	Oggi     string `json:"oggi"`
-	Errore   string `json:"errore"` // archivio non leggibile: si possono solo cambiare i parametri
+	Config   Config             `json:"config"`
+	Cartella string             `json:"cartella"`
+	Oggi     string             `json:"oggi"`
+	Energia  map[string]Energia `json:"energia"` // kcal per porzione di ogni ricetta
+	Errore   string             `json:"errore"`  // archivio non leggibile: si possono solo cambiare i parametri
 }
 
 func (a *App) stato() Stato {
@@ -116,6 +117,7 @@ func (a *App) stato() Stato {
 	if err != nil {
 		s.Dati, s.Errore = &Dati{}, err.Error()
 	}
+	s.Energia = s.energiaRicette()
 	return s
 }
 
@@ -171,10 +173,30 @@ func (a *App) handle(cmd string, arg json.RawMessage) (any, error) {
 		if err := json.Unmarshal(arg, &r); err != nil {
 			return nil, err
 		}
+		var k struct{ Kcal []RigaKcal }
+		if err := json.Unmarshal(arg, &k); err != nil {
+			return nil, err
+		}
 		if err := d.salvaRicetta(r); err != nil {
 			return nil, err
 		}
+		if err := d.salvaKcal(k.Kcal); err != nil {
+			return nil, err
+		}
 		file = []string{fRicette}
+		if slices.ContainsFunc(k.Kcal, func(r RigaKcal) bool { return r.Modificato }) {
+			file = append(file, fAlimenti)
+		}
+	case "kcal":
+		var righe []RigaKcal
+		if err := json.Unmarshal(arg, &righe); err != nil {
+			return nil, err
+		}
+		esiti, tot := d.energia(righe)
+		return struct {
+			Righe []EsitoKcal `json:"righe"`
+			Energia
+		}{esiti, tot}, nil
 	default:
 		if err := json.Unmarshal(arg, &in); err != nil {
 			return nil, err
@@ -208,7 +230,7 @@ func (a *App) handle(cmd string, arg json.RawMessage) (any, error) {
 		}
 		file = []string{fCalendario}
 	case "menu.genera":
-		posti, err := postiMenu(in.Inizio, in.Giorni)
+		posti, err := d.postiMenu(in.Inizio, in.Giorni)
 		if err != nil {
 			return nil, err
 		}
@@ -216,6 +238,11 @@ func (a *App) handle(cmd string, arg json.RawMessage) (any, error) {
 			return conferma{n}, nil
 		}
 		if err := d.genera(in.Inizio, in.Giorni, in.Persone, a.rnd); err != nil {
+			return nil, err
+		}
+		file = []string{fCalendario}
+	case "menu.elimina":
+		if err := d.eliminaMenu(in.Da, in.A); err != nil {
 			return nil, err
 		}
 		file = []string{fCalendario}
@@ -291,6 +318,16 @@ func (a *App) cambiaCartella() (any, error) {
 	return a.stato(), nil
 }
 
+// cartellaPredefinita è "dati" accanto all'eseguibile, se esiste (programma
+// portatile), altrimenti una cartella nel profilo dell'utente.
+func cartellaPredefinita(exe, home string) string {
+	d := filepath.Join(filepath.Dir(exe), "dati")
+	if st, err := os.Stat(d); err == nil && st.IsDir() {
+		return d
+	}
+	return filepath.Join(home, "Gestione-Casa-Dati")
+}
+
 func fatal(err error) {
 	_ = zenity.Error(err.Error(), zenity.Title(titolo))
 	os.Exit(1)
@@ -338,7 +375,11 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
-	a, err := nuovaApp(filepath.Join(cfgDir, "gestione-casa", "config.json"), filepath.Join(home, "Gestione-Casa-Dati"))
+	exe, err := os.Executable()
+	if err != nil {
+		fatal(err)
+	}
+	a, err := nuovaApp(filepath.Join(cfgDir, "gestione-casa", "config.json"), cartellaPredefinita(exe, home))
 	if err != nil {
 		fatal(err)
 	}

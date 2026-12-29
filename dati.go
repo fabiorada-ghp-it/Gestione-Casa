@@ -18,13 +18,14 @@ import (
 const (
 	versioneDati = 1
 	formatoData  = "2006-01-02"
+	colazione    = "colazione"
 	pranzo       = "pranzo"
 	cena         = "cena"
-	entrambi     = "entrambi"
+	entrambi     = "entrambi" // pranzo e cena, non colazione
 )
 
 var (
-	tipiPasto   = []string{pranzo, cena}
+	tipiPasto   = []string{colazione, pranzo, cena} // in ordine di giornata
 	unitaValide = []string{"", "g", "kg", "ml", "l", "pz", "cucchiai", "q.b."}
 	reColore    = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 )
@@ -51,7 +52,9 @@ type Ricetta struct {
 	Note        string        `json:"note,omitempty"`
 }
 
-func (r Ricetta) adatta(tipo string) bool { return r.AdattaA == entrambi || r.AdattaA == tipo }
+func (r Ricetta) adatta(tipo string) bool {
+	return r.AdattaA == tipo || r.AdattaA == entrambi && tipo != colazione
+}
 
 type Pasto struct {
 	Data      string `json:"data"`
@@ -92,7 +95,8 @@ type Dati struct {
 	Ricette    []Ricetta           `json:"ricette"`
 	Calendario Calendario          `json:"calendario"`
 	Preferiti  []Preferito         `json:"preferiti"`
-	Spunte     map[string][]string `json:"spunte"` // "da|a" -> voci già prese
+	Spunte     map[string][]string `json:"spunte"`   // "da|a" -> voci già prese
+	Alimenti   map[string]float64  `json:"alimenti"` // "nome|unità" -> kcal scritte dall'utente
 }
 
 type busta struct {
@@ -106,9 +110,10 @@ const (
 	fCalendario = "calendario.json"
 	fPreferiti  = "preferiti.json"
 	fSpunte     = "spesa.json"
+	fAlimenti   = "alimenti.json"
 )
 
-var tuttiIFile = []string{fCategorie, fRicette, fCalendario, fPreferiti, fSpunte}
+var tuttiIFile = []string{fCategorie, fRicette, fCalendario, fPreferiti, fSpunte, fAlimenti}
 
 func (d *Dati) campo(file string) any {
 	switch file {
@@ -120,6 +125,8 @@ func (d *Dati) campo(file string) any {
 		return &d.Calendario
 	case fPreferiti:
 		return &d.Preferiti
+	case fAlimenti:
+		return &d.Alimenti
 	}
 	return &d.Spunte
 }
@@ -163,6 +170,9 @@ func carica(dir string) (*Dati, error) {
 	}
 	if d.Spunte == nil {
 		d.Spunte = map[string][]string{}
+	}
+	if d.Alimenti == nil {
+		d.Alimenti = map[string]float64{}
 	}
 	return d, nil
 }
@@ -208,7 +218,14 @@ func scrivi(path string, b []byte) error {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	return os.Rename(t.Name(), path)
+	// Su Windows antivirus e sincronizzazione possono tenere aperto il file per
+	// un attimo: si riprova per circa un secondo prima di arrendersi.
+	for n := 0; ; n++ {
+		if err = os.Rename(t.Name(), path); err == nil || n == 20 {
+			return err
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 func contieneArchivio(dir string) bool {
@@ -266,7 +283,7 @@ func (d *Dati) mettiPasto(p Pasto) {
 		if c := strings.Compare(a.Data, b.Data); c != 0 {
 			return c
 		}
-		return strings.Compare(b.Tipo, a.Tipo) // pranzo prima di cena
+		return slices.Index(tipiPasto, a.Tipo) - slices.Index(tipiPasto, b.Tipo)
 	})
 }
 
@@ -314,8 +331,8 @@ func (d *Dati) salvaRicetta(r Ricetta) error {
 	if r.Porzioni < 1 || r.Porzioni > 50 {
 		return errors.New("porzioni: da 1 a 50")
 	}
-	if r.AdattaA != pranzo && r.AdattaA != cena && r.AdattaA != entrambi {
-		return errors.New("indica se la ricetta è adatta a pranzo, cena o entrambi")
+	if r.AdattaA != entrambi && !slices.Contains(tipiPasto, r.AdattaA) {
+		return errors.New("indica se la ricetta è adatta a colazione, pranzo, cena o pranzo e cena")
 	}
 	if r.CategoriaID != "" && !slices.ContainsFunc(d.Categorie, func(c Categoria) bool { return c.ID == r.CategoriaID }) {
 		return errors.New("categoria non trovata")

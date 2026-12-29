@@ -104,6 +104,56 @@ func TestBloccati(t *testing.T) {
 	}
 }
 
+func TestColazione(t *testing.T) {
+	d := archivio(0, 0, 14)
+	// Senza ricette da colazione quella messa a mano resta e non va confermata.
+	d.mettiPasto(Pasto{Data: "2026-12-28", Tipo: colazione, RicettaID: "entrambi0", Persone: 2})
+	posti, err := d.postiMenu("2026-12-28", 7)
+	ok(t, err)
+	if len(posti) != 14 || d.daSostituire(posti) != 0 {
+		t.Fatal("colazione inclusa senza ricette adatte")
+	}
+	ok(t, d.genera("2026-12-28", 7, 2, rnd(1)))
+	if p := d.pasto("2026-12-28", colazione); p == nil || p.RicettaID != "entrambi0" || len(d.Calendario.Pasti) != 15 {
+		t.Fatal("colazione modificata")
+	}
+
+	ok(t, d.salvaRicetta(Ricetta{Nome: "Latte e biscotti", Porzioni: 2, AdattaA: colazione}))
+	ok(t, d.salvaRicetta(Ricetta{Nome: "Yogurt", Porzioni: 2, AdattaA: colazione}))
+	ok(t, d.genera("2026-12-28", 7, 2, rnd(1)))
+	if len(d.Calendario.Pasti) != 21 || len(usi(d)) != 16 {
+		t.Fatalf("%d pasti, %d ricette diverse", len(d.Calendario.Pasti), len(usi(d)))
+	}
+	for i, p := range d.Calendario.Pasti {
+		if p.Tipo != tipiPasto[i%3] {
+			t.Fatal("ordine dei pasti errato", i, p.Tipo)
+		}
+		if (d.ricetta(p.RicettaID).AdattaA == colazione) != (p.Tipo == colazione) {
+			t.Fatalf("%s non adatta a %s", p.RicettaID, p.Tipo)
+		}
+	}
+}
+
+func TestEliminaMenu(t *testing.T) {
+	a := appProva(t)
+	d := archivio(0, 0, 3)
+	for _, data := range []string{"2026-12-27", "2026-12-28", "2027-01-03", "2027-01-04"} {
+		d.mettiPasto(Pasto{Data: data, Tipo: pranzo, RicettaID: "entrambi0", Persone: 2, Bloccato: data == "2027-01-03"})
+	}
+	d.Calendario.Ultimo = &Intervallo{"2026-12-28", "2027-01-03"}
+	ok(t, d.salva(a.dir(), tuttiIFile...))
+	s := esegui(t, a, "menu.elimina", m{"da": "2026-12-28", "a": "2027-01-03"}).(Stato)
+	p := s.Calendario.Pasti
+	if len(p) != 2 || p[0].Data != "2026-12-27" || p[1].Data != "2027-01-04" || s.Calendario.Ultimo != nil || len(s.Ricette) != 3 {
+		t.Fatalf("%+v", s.Calendario)
+	}
+	for _, arg := range []string{`{"da":"2026-12-28","a":"2027-01-03"}`, `{}`} {
+		if _, err := a.handle("menu.elimina", []byte(arg)); err == nil {
+			t.Fatal("errore atteso per", arg)
+		}
+	}
+}
+
 func TestRicetteInsufficienti(t *testing.T) {
 	d := archivio(3, 0, 0)
 	d.mettiPasto(Pasto{Data: "2026-12-28", Tipo: pranzo, RicettaID: "pranzo0", Persone: 2})
@@ -231,6 +281,18 @@ func TestFileDanneggiato(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(f); string(b) != "{rotto" {
 		t.Fatal("file danneggiato sovrascritto")
+	}
+}
+
+func TestCartellaPredefinita(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "gestione-casa.exe")
+	if d := cartellaPredefinita(exe, "casa"); d != filepath.Join("casa", "Gestione-Casa-Dati") {
+		t.Fatal(d)
+	}
+	ok(t, os.Mkdir(filepath.Join(dir, "dati"), 0o700))
+	if d := cartellaPredefinita(exe, "casa"); d != filepath.Join(dir, "dati") {
+		t.Fatal(d)
 	}
 }
 
